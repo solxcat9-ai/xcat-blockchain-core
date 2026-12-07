@@ -15,11 +15,23 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: ./.github/actions/free-disk-space
       - uses: ./.github/actions/ubuntu-dependencies
+
+      - name: Install libclang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+          LIBCLANG_FILE="$(find /usr/lib -name 'libclang.so' -print -quit)"
+          if [ -z "$LIBCLANG_FILE" ]; then
+            echo "ERROR: libclang.so was not found"
+            exit 1
+          fi
+          echo "LIBCLANG_PATH=$(dirname "$LIBCLANG_FILE")" >> "$GITHUB_ENV"
 
       - name: Build the template
         run: cargo build
@@ -42,11 +54,23 @@ jobs:
 
   run-node:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: ./.github/actions/free-disk-space
       - uses: ./.github/actions/ubuntu-dependencies
+
+      - name: Install libclang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+          LIBCLANG_FILE="$(find /usr/lib -name 'libclang.so' -print -quit)"
+          if [ -z "$LIBCLANG_FILE" ]; then
+            echo "ERROR: libclang.so was not found"
+            exit 1
+          fi
+          echo "LIBCLANG_PATH=$(dirname "$LIBCLANG_FILE")" >> "$GITHUB_ENV"
 
       - name: Build the node individually in release mode
         run: cargo build --package solochain-template-node --release
@@ -56,12 +80,13 @@ jobs:
         run: |
           ./target/release/solochain-template-node --dev 2>&1 | tee out.txt &
           until curl -s '127.0.0.1:9944'; do sleep 5; done
-          until cat out.txt | grep -s "Imported #2"; do sleep 5; done
+          until grep -s "Imported #2" out.txt; do sleep 5; done
         shell: bash
         timeout-minutes: 5
 
   build-docker:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -70,4 +95,3 @@ jobs:
       - name: Build the Dockerfile
         run: docker build . -t polkadot-sdk-solochain-template
         timeout-minutes: 90
-
