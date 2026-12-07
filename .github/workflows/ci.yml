@@ -22,16 +22,21 @@ jobs:
       - uses: ./.github/actions/free-disk-space
       - uses: ./.github/actions/ubuntu-dependencies
 
-      - name: Install libclang
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libclang-dev
+          sudo apt-get install -y libclang-dev protobuf-compiler
+
           LIBCLANG_FILE="$(find /usr/lib -name 'libclang.so' -print -quit)"
+
           if [ -z "$LIBCLANG_FILE" ]; then
             echo "ERROR: libclang.so was not found"
             exit 1
           fi
+
           echo "LIBCLANG_PATH=$(dirname "$LIBCLANG_FILE")" >> "$GITHUB_ENV"
+
+          protoc --version
 
       - name: Build the template
         run: cargo build
@@ -61,16 +66,21 @@ jobs:
       - uses: ./.github/actions/free-disk-space
       - uses: ./.github/actions/ubuntu-dependencies
 
-      - name: Install libclang
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libclang-dev
+          sudo apt-get install -y libclang-dev protobuf-compiler
+
           LIBCLANG_FILE="$(find /usr/lib -name 'libclang.so' -print -quit)"
+
           if [ -z "$LIBCLANG_FILE" ]; then
             echo "ERROR: libclang.so was not found"
             exit 1
           fi
+
           echo "LIBCLANG_PATH=$(dirname "$LIBCLANG_FILE")" >> "$GITHUB_ENV"
+
+          protoc --version
 
       - name: Build the node individually in release mode
         run: cargo build --package solochain-template-node --release
